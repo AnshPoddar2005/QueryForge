@@ -1,0 +1,40 @@
+server:
+  port: 8080
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: nl2sql-analytics-engine
+  profiles:
+    default: ollama            # run with -Dspring-boot.run.profiles=openai to switch
+  mvc:
+    problemdetails:
+      enabled: true
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      ssl:
+        enabled: ${REDIS_SSL:false}
+      timeout: 2s
+
+app:
+  datasource:
+    analytics:                 # read-only role used for AI-generated SQL
+      url: ${DB_URL:jdbc:postgresql://localhost:5432/nl2sql}
+      username: ${ANALYTICS_DB_USER:analytics_reader}
+      password: ${ANALYTICS_DB_PASSWORD:reader_pass}
+    audit:                     # append-only writer used for query_audit_logs (Phase 4)
+      url: ${DB_URL:jdbc:postgresql://localhost:5432/nl2sql}
+      username: ${AUDIT_DB_USER:audit_writer}
+      password: ${AUDIT_DB_PASSWORD:audit_pass}
+  analytics:
+    max-repair-attempts: 2
+    cache-ttl: 24h
+    query-timeout: 5s
+
+logging:
+  level:
+    com.portfolio.nl2sql: INFO
