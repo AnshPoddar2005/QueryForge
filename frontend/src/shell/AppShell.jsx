@@ -150,8 +150,25 @@ export default function AppShell() {
     [datasetItems, navigate, runPrompt],
   );
 
+  const prefillQuery = useCallback(
+    (prompt, datasetOrName = null) => {
+      let target = null;
+      if (datasetOrName && typeof datasetOrName === 'object') target = datasetOrName;
+      else if (typeof datasetOrName === 'string') target = datasetItems.find((d) => d.tableName === datasetOrName) ?? null;
+
+      if (target) {
+        upsert(target);
+      } else {
+        activate(null);
+      }
+      setQuestion(String(prompt ?? '').trim());
+      navigate('/query');
+    },
+    [datasetItems, upsert, activate, navigate],
+  );
+
   const queryTable = useCallback(
-    (table) => {
+    (table, customPrompt) => {
       if (table.uploaded) {
         const known = datasetItems.find((d) => d.tableName === table.name);
         const dataset = known ?? {
@@ -161,12 +178,19 @@ export default function AppShell() {
           suggestedPrompts: [],
           uploadedAt: Date.now(),
         };
-        launch('Show the first 10 rows', dataset);
+        const suggested =
+          customPrompt ||
+          dataset.suggestedPrompts?.[0] ||
+          `Summarize the key metrics and top records in ${table.name}`;
+        prefillQuery(suggested, dataset);
       } else {
-        launch(`Show the first 10 rows of the ${table.name} table`, null);
+        const suggested =
+          customPrompt ||
+          `Show the top 10 rows and key summary metrics from the ${table.name} table`;
+        prefillQuery(suggested, null);
       }
     },
-    [datasetItems, launch],
+    [datasetItems, prefillQuery],
   );
 
   const useDataset = useCallback(
@@ -237,7 +261,7 @@ export default function AppShell() {
       );
       break;
     case '/schema':
-      page = <SchemaPage schema={schema} onRefresh={refreshSchema} onQueryTable={queryTable} loading={loading} />;
+      page = <SchemaPage schema={schema} datasets={datasets} onRefresh={refreshSchema} onQueryTable={queryTable} loading={loading} />;
       break;
     case '/history':
       page = (

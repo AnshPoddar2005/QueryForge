@@ -38,10 +38,11 @@ export async function fetchSchema() {
 }
 
 /** Preview up to 10 rows from a built-in or uploaded table using the read-only query endpoint */
-export async function previewDatasetRows(tableName, isUploaded = false) {
+export async function previewDatasetRows(tableName, isUploaded = false, limit = 10) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 10, 1), 100);
   const question = isUploaded
-    ? `[[dataset:${tableName}]] Show the first 10 rows`
-    : `Show the first 10 rows of the ${tableName} table`;
+    ? `[[dataset:${tableName}]] Show the first ${safeLimit} rows`
+    : `Show the first ${safeLimit} rows of the ${tableName} table`;
 
   const response = await fetch(`${API_BASE}/api/v1/analytics/query`, {
     method: 'POST',
