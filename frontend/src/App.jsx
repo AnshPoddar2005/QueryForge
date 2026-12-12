@@ -66,6 +66,7 @@ export default function App() {
       if (data) {
         addToHistory({
           question: text,
+            prompt: text,
           chartType: data.chartType,
           rows: data.rows?.length ?? 0,
           ms: data.executionTimeMs,
