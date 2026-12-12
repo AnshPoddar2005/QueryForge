@@ -23,7 +23,7 @@ export default function EmptyState() {
     <div className="mx-auto grid max-w-5xl animate-fade-up gap-3 pt-4 sm:grid-cols-3">
       {TILES.map(({ icon: Icon, title, body }) => (
         <div key={title} className="glass p-5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 text-cyan-300">
+          <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyan-400/20 to-indigo-500/20 text-emerald-300">
             <Icon className="h-[18px] w-[18px]" />
           </div>
           <div className="mt-4 text-sm font-semibold text-white">{title}</div>

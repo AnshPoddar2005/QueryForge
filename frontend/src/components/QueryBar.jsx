@@ -45,19 +45,13 @@ export default function QueryBar({ value, onChange, onSubmit, onPick, loading })
   return (
     <section className="pt-10 sm:pt-14">
       <div className="mx-auto max-w-3xl text-center">
-        <h1 className="bg-gradient-to-b from-white to-slate-400 bg-clip-text text-3xl font-semibold tracking-tight text-transparent sm:text-4xl">
-          Talk to your database
-        </h1>
-        <p className="mt-3 text-sm text-slate-400 sm:text-base">
-          Plain English in, verified SQL and interactive charts out.
-        </p>
-      </div>
+        </div>
 
       <form onSubmit={submit} className="mx-auto mt-7 max-w-3xl">
         <div className="group relative rounded-2xl bg-gradient-to-r from-cyan-400/40 via-indigo-500/40 to-violet-500/40 p-px shadow-[0_0_50px_-18px_rgba(34,211,238,0.55)] transition focus-within:from-cyan-300/80 focus-within:via-indigo-400/80 focus-within:to-violet-400/80">
           <div className="flex items-center gap-3 rounded-[15px] bg-[#0b1120] px-4 py-3">
             {loading ? (
-              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-cyan-300" />
+              <Loader2 className="h-5 w-5 shrink-0 animate-spin text-emerald-300" />
             ) : (
               <Search className="h-5 w-5 shrink-0 text-slate-400" />
             )}
@@ -73,7 +67,7 @@ export default function QueryBar({ value, onChange, onSubmit, onPick, loading })
               autoComplete="off"
               spellCheck={false}
             />
-            <kbd className="hidden items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-slate-400 sm:inline-flex">
+            <kbd className="hidden items-center gap-1 rounded-md border border-slate-800/80 bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-slate-400 sm:inline-flex">
               Ctrl K
             </kbd>
             <button type="submit" className="btn-primary shrink-0" disabled={loading || !value.trim()}>
@@ -83,7 +77,7 @@ export default function QueryBar({ value, onChange, onSubmit, onPick, loading })
           </div>
         </div>
 
-        <div className="mt-2 h-5 text-center font-mono text-xs text-cyan-200/80" aria-live="polite">
+        <div className="mt-2 h-5 text-center font-mono text-xs text-emerald-300/80" aria-live="polite">
           {loading ? stage : ''}
         </div>
       </form>
@@ -95,9 +89,9 @@ export default function QueryBar({ value, onChange, onSubmit, onPick, loading })
             type="button"
             disabled={loading}
             onClick={() => onPick(text)}
-            className="group flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-sm text-slate-300 transition hover:border-cyan-400/40 hover:bg-cyan-400/[0.07] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 disabled:cursor-not-allowed disabled:opacity-50"
+            className="group flex items-center gap-2 rounded-full border border-slate-800/80 bg-slate-900/60 px-3.5 py-1.5 text-sm text-slate-300 transition hover:border-emerald-500/30 hover:bg-cyan-400/[0.07] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/25 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Icon className="h-3.5 w-3.5 text-cyan-300/80 transition group-hover:text-cyan-200" />
+            <Icon className="h-3.5 w-3.5 text-emerald-300/80 transition group-hover:text-emerald-300" />
             {text}
           </button>
         ))}

@@ -9,7 +9,7 @@ import ResultSkeleton from '../components/Skeletons.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import CsvUploadButton from '../components/CsvUploadButton.jsx';
 import { applyDisplaySettings } from '../lib/display.js';
-import { BTN } from '../shell/ui.jsx';
+import { BTN, PageHeader } from '../shell/ui.jsx';
 
 export default function QueryPage({
   state,
@@ -35,53 +35,61 @@ export default function QueryPage({
 
   return (
     <div>
-      <section aria-label="Dataset" className="flex flex-wrap items-center justify-end gap-3">
-        <div className="relative inline-flex items-center">
-          <Database className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-emerald-400" />
-          <select
-            value={activeDataset ? activeDataset.tableName : ''}
-            onChange={(e) => onSelectDataset(e.target.value || null)}
-            disabled={loading}
-            aria-label="Active dataset"
-            className="max-w-[260px] appearance-none truncate rounded-xl border border-slate-700/80 bg-slate-900/85 py-2 pl-9 pr-9 font-mono text-xs text-slate-200 backdrop-blur-sm transition-all duration-150 hover:border-emerald-500/50 hover:bg-slate-800/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <option value="">Default &middot; PostgreSQL (nl2sql)</option>
-            {datasets.map((d) => (
-              <option key={d.tableName} value={d.tableName}>
-                {d.tableName}
-                {d.rowCount != null ? ` (${d.rowCount} rows)` : ''}
-                {d.available ? '' : ' - expired'}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400" />
-        </div>
+      <PageHeader
+        icon={Terminal}
+        title="Query Analyzer"
+        subtitle="Ask questions in plain English to generate verified SQL and interactive charts."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative inline-flex items-center">
+              <Database className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-emerald-400" />
+              <select
+                value={activeDataset ? activeDataset.tableName : ''}
+                onChange={(e) => onSelectDataset(e.target.value || null)}
+                disabled={loading}
+                aria-label="Active dataset"
+                className="max-w-[240px] appearance-none truncate rounded-xl border border-slate-700/80 bg-slate-900/85 py-2 pl-9 pr-9 font-mono text-xs text-slate-200 backdrop-blur-sm transition-all duration-150 hover:border-emerald-500/50 hover:bg-slate-800/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="">Default &middot; PostgreSQL (nl2sql)</option>
+                {datasets.map((d) => (
+                  <option key={d.tableName} value={d.tableName}>
+                    {d.tableName}
+                    {d.rowCount != null ? ` (${d.rowCount} rows)` : ''}
+                    {d.available ? '' : ' - expired'}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-slate-400" />
+            </div>
 
-        {activeDataset && (
-          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-            <span className="truncate">
-              Active: {activeDataset.tableName}
-              {activeDataset.rowCount != null ? ` (${activeDataset.rowCount} rows)` : ''}
-            </span>
-            <button
-              type="button"
-              onClick={() => onSelectDataset(null)}
-              aria-label="Switch back to the default dataset"
-              title="Switch back to the default dataset"
-              className="rounded-full p-0.5 text-emerald-200 transition hover:bg-emerald-500/20 hover:text-white"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        )}
-        <CsvUploadButton onUploaded={onUploaded} disabled={loading} />
-      </section>
+            {activeDataset && (
+              <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                <span className="truncate">
+                  Active: {activeDataset.tableName}
+                  {activeDataset.rowCount != null ? ` (${activeDataset.rowCount} rows)` : ''}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onSelectDataset(null)}
+                  aria-label="Switch back to the default dataset"
+                  title="Switch back to the default dataset"
+                  className="rounded-full p-0.5 text-emerald-200 transition hover:bg-emerald-500/20 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            )}
+
+            <CsvUploadButton onUploaded={onUploaded} disabled={loading} />
+          </div>
+        }
+      />
 
       <QueryBar value={question} onChange={onQuestionChange} onSubmit={onRun} onPick={onRun} loading={loading} />
 
       {activeDataset && activeDataset.suggestedPrompts?.length > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wide text-slate-500">Suggested for this dataset</span>
           {activeDataset.suggestedPrompts.map((prompt) => (
             <button
@@ -99,7 +107,7 @@ export default function QueryPage({
         </div>
       )}
 
-      <div className="mt-10 space-y-6">
+      <div className="mt-8 space-y-6">
         {state.status === 'idle' && <EmptyState />}
         {state.status === 'loading' && <ResultSkeleton />}
         {state.status === 'error' && (
