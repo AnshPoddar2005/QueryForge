@@ -15,6 +15,7 @@ const VIEWS = [
 ];
 
 export default function VisualizationCard({ data }) {
+  const displayQuestion = typeof displayQuestion === 'string' ? displayQuestion.replace(/^Answer using ONLY[\s\S]*?User question:\s*/i, '') : displayQuestion;
   const { numeric } = useMemo(() => resolveAxes(data), [data]);
   const hasRows = data.rows.length > 0;
   const chartable = hasRows && numeric.length > 0;
@@ -29,8 +30,8 @@ export default function VisualizationCard({ data }) {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="eyebrow">Visualization</div>
-          <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-white" title={data.question}>
-            {data.question}
+          <h2 className="mt-1 truncate text-lg font-semibold tracking-tight text-white" title={displayQuestion}>
+            {displayQuestion}
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
             AI suggested <span className="font-mono text-slate-400">{data.chartType}</span>
@@ -67,7 +68,7 @@ export default function VisualizationCard({ data }) {
             type="button"
             className="btn"
             disabled={!hasRows}
-            onClick={() => downloadCsv(data.rows, slugify(data.question))}
+            onClick={() => downloadCsv(data.rows, slugify(displayQuestion))}
           >
             <Download className="h-4 w-4" />
             <span className="hidden sm:inline">Download CSV</span>
