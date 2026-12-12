@@ -355,17 +355,7 @@ export default function AppShell() {
       break;
     default:
       page = (
-        <DashboardPage
-          history={history}
-          datasets={datasets}
-          activeDataset={activeDataset}
-          schema={schema}
-          saved={saved}
-          loading={loading}
-          onLaunch={launch}
-          onUploaded={handleUploaded}
-          onUseDataset={useDataset}
-        />
+        <DashboardPage schema={schema} datasets={datasets} activeName={activeDataset?.tableName ?? null} history={history} savedQueries={savedQueries} validationLog={validationLog} onRefresh={refreshSchema} />
       );
   }
 
