@@ -6,7 +6,7 @@
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Cloudflare_Workers-10b981?style=for-the-badge&logo=cloudflare&logoColor=white)](https://queryforge.anshpoddar2004.workers.dev)
 [![React](https://img.shields.io/badge/Frontend-React_18_+_Vite-0f172a?style=for-the-badge&logo=react&logoColor=38bdf8)](https://react.dev/)
-[![Spring Boot](https://img.shields.io/badge/Backend-Java_17_+_Spring_Boot-0f172a?style=for-the-badge&logo=springboot&logoColor=10b981)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Backend-Java_21_+_Spring_Boot-0f172a?style=for-the-badge&logo=springboot&logoColor=10b981)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/Database-Neon_PostgreSQL-0f172a?style=for-the-badge&logo=postgresql&logoColor=38bdf8)](https://neon.tech/)
 [![Redis](https://img.shields.io/badge/Cache-Upstash_Redis-0f172a?style=for-the-badge&logo=redis&logoColor=f43f5e)](https://upstash.com/)
 [![Render](https://img.shields.io/badge/API_Hosting-Render_Cloud-0f172a?style=for-the-badge&logo=render&logoColor=10b981)](https://render.com/)
