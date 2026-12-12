@@ -90,9 +90,6 @@ export default function App() {
 
       <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
         <section aria-label="Dataset" className="mt-4 flex flex-wrap items-center justify-end gap-3">
-          {tableCount !== null && (
-            <span className="font-mono text-[11px] text-slate-500">{tableCount} tables</span>
-          )}
           {activeDataset && (
             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] text-emerald-300">
               Active: {activeDataset.tableName} ({activeDataset.rowCount} rows)
