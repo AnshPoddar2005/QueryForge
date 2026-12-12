@@ -15,7 +15,7 @@ const VIEWS = [
 ];
 
 export default function VisualizationCard({ data }) {
-  const displayQuestion = typeof data.question === 'string' ? data.question.replace(/^Answer using ONLY[\s\S]*?User question:\s*/i, '') : data.question;
+  const displayQuestion = typeof data.question === 'string' ? data.question.replace(/^Answer using ONLY[\s\S]*?(?:Question:|User question:|\n\n)\s*/i, '') : data.question;
   const { numeric } = useMemo(() => resolveAxes(data), [data]);
   const hasRows = data.rows.length > 0;
   const chartable = hasRows && numeric.length > 0;
