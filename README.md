@@ -68,3 +68,42 @@ sequenceDiagram
         BE-->>FE: 200 OK (cacheHit: false)
     end
     FE-->>U: Render KPI strip, interactive chart, data table & SQL drawer
+
+
+erDiagram
+    CUSTOMERS ||--o{ ORDERS : places
+    ORDERS ||--|{ ORDER_ITEMS : contains
+    PRODUCTS ||--o{ ORDER_ITEMS : included_in
+
+    CUSTOMERS {
+        int customer_id PK
+        varchar name
+        varchar email
+        varchar segment
+        varchar country
+        timestamp created_at
+    }
+
+    PRODUCTS {
+        int product_id PK
+        varchar name
+        varchar category
+        numeric unit_price
+        int stock_quantity
+    }
+
+    ORDERS {
+        int order_id PK
+        int customer_id FK
+        varchar status
+        numeric total_amount
+        timestamp order_date
+    }
+
+    ORDER_ITEMS {
+        int order_item_id PK
+        int order_id FK
+        int product_id FK
+        int quantity
+        numeric unit_price
+    }
