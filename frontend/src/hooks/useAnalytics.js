@@ -26,7 +26,11 @@ export function useAnalytics() {
 
   const dismiss = useCallback(() => {
     setState((s) => (s.status === 'error' ? { status: 'idle', data: null, error: null } : s));
+
+  const restore = useCallback((data) => {
+    if (data) setState({ status: 'success', data, error: null });
+  }, []);
   }, []);
 
-  return { state, run, dismiss };
+  return { state, run, dismiss, restore };
 }

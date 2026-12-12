@@ -24,7 +24,7 @@ import SettingsPage from '../pages/SettingsPage.jsx';
 export default function AppShell() {
   const { path, navigate } = useRouter();
   const health = useHealth();
-  const { state, run, dismiss } = useAnalytics();
+  const { state, run, dismiss, restore } = useAnalytics();
   const history = useQueryHistory();
   const { add: addToHistory } = history;
   const saved = useSavedQueries();
@@ -94,22 +94,33 @@ export default function AppShell() {
         else activate(null);
       }
       const datasetName = target ? target.tableName : null;
+      const startedAt = Date.now();
       setQuestion(text);
-      pendingRef.current = { question: text, dataset: datasetName };
+      pendingRef.current = { question: text, dataset: datasetName, startedAt };
       setLastRun({ question: text, dataset: datasetName });
 
       // Scope the question to the uploaded dataset; the backend validates the table name.
       const scoped = target ? `[[dataset:${target.tableName}]] ${text}` : text;
       const data = await run(scoped);
       if (data) {
+        const snapshotRows = Array.isArray(data.rows) ? data.rows.slice(0, 50) : [];
         addToHistory({
+          queryId: data.queryId || `q_${Date.now()}`,
           question: text,
           prompt: text,
+          sql: data.sql ?? null,
+          status: 'success',
           dataset: datasetName,
           chartType: data.chartType,
           rows: data.rows?.length ?? 0,
-          ms: data.executionTimeMs,
+          ms: data.executionTimeMs ?? Date.now() - startedAt,
           cacheHit: data.cacheHit,
+          errorMessage: null,
+          resultSnapshot: {
+            ...data,
+            question: text,
+            rows: snapshotRows,
+          },
         });
         logValidation({
           question: text,
@@ -136,7 +147,44 @@ export default function AppShell() {
       outcome: blocked ? 'blocked' : 'failed',
       detail: detail.slice(0, 160),
     });
-  }, [state.status, state.error, logValidation]);
+    if (pendingRef.current.question) {
+      addToHistory({
+        queryId: `err_${Date.now()}`,
+        question: pendingRef.current.question,
+        prompt: pendingRef.current.question,
+        sql: err.sql ?? null,
+        status: 'failed',
+        dataset: pendingRef.current.dataset ?? null,
+        chartType: null,
+        rows: 0,
+        ms: pendingRef.current.startedAt ? Date.now() - pendingRef.current.startedAt : null,
+        cacheHit: false,
+        errorMessage: detail,
+        resultSnapshot: null,
+      });
+    }
+  }, [state.status, state.error, logValidation, addToHistory]);
+
+  const reopenResult = useCallback(
+    (entry) => {
+      if (!entry?.resultSnapshot) {
+        launch(entry.question, entry.dataset ?? null);
+        return;
+      }
+      if (entry.dataset) {
+        const found = datasetItems.find((d) => d.tableName === entry.dataset) ?? null;
+        if (found) upsert(found);
+        else activate(entry.dataset);
+      } else {
+        activate(null);
+      }
+      setQuestion(entry.question);
+      setLastRun({ question: entry.question, dataset: entry.dataset ?? null });
+      restore(entry.resultSnapshot);
+      navigate('/query');
+    },
+    [datasetItems, upsert, activate, restore, navigate, launch],
+  );
 
   /** Jump to the Query Analyzer, select the dataset and run the prompt. */
   const launch = useCallback(
@@ -270,6 +318,7 @@ export default function AppShell() {
           datasets={datasets}
           isSaved={saved.isSaved}
           onRerun={launch}
+          onReopen={reopenResult}
           onSave={saveQuery}
           loading={loading}
         />
