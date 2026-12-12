@@ -29,11 +29,8 @@ jobs:
           distribution: 'temurin'
           cache: 'maven'
 
-      - name: Grant execute permission for Maven wrapper
-        run: chmod +x mvnw
-
-      - name: Compile and run backend verification
-        run: ./mvnw test-compile && ./mvnw package -DskipTests
+      - name: Compile and package Spring Boot backend
+        run: mvn test-compile && mvn package -DskipTests
 
   frontend-build-and-audit:
     name: Frontend (React + Vite)
