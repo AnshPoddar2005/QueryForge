@@ -329,7 +329,7 @@ export default function AppShell() {
       page = <SavedPage saved={saved} datasets={datasets} onRun={launch} loading={loading} />;
       break;
     case '/security':
-      page = <SecurityPage schema={schema} validationLog={validationLog} onClearLog={clearValidation} health={health} />;
+      page = <SecurityPage schema={schema} datasets={datasets} history={history} validationLog={validationLog} onLogValidation={logValidation} />;
       break;
     case '/settings':
       page = (
