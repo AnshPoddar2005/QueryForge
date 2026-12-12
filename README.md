@@ -36,19 +36,35 @@ Giving an LLM direct access to a production SQL database introduces three critic
 ## 🏗️ System Architecture
 
 ```mermaid
-flowchart LR
-    User([User Browser]) -->|HTTPS| CF[Cloudflare Workers<br/>React + Vite + Tailwind + Recharts]
-    CF -->|REST API / JSON| API[Render Cloud<br/>Spring Boot Backend]
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant FE as React SPA (Cloudflare)
+    participant BE as Spring Boot API (Render)
+    participant RD as Upstash Redis
+    participant AI as LLM Engine
+    participant DB as Neon PostgreSQL
 
-    subgraph Execution & Governance Pipeline
-        API --> Cache{Upstash Redis<br/>Cache Lookup}
-        Cache -->|Cache Hit| CF
-        Cache -->|Cache Miss| LLM[LLM NL2SQL Engine]
-        LLM --> AST[AST SQL Validator<br/>Single SELECT · Allow-List · LIMIT 500]
-        AST -->|Blocked| Audit[(Security & Audit Telemetry)]
-        AST -->|Approved| PG[(Neon PostgreSQL<br/>Read-Only Role + CSV Sandbox)]
-        PG -->|Syntax / Schema Error| Heal[Self-Healing SQL Repair]
-        Heal --> AST
-        PG -->|Verified Rows| Store[Write to Redis Cache]
-        Store --> CF
+    U->>FE: Enter natural-language question (+ optional CSV dataset)
+    FE->>BE: POST /api/v1/analytics/query
+    BE->>RD: Lookup normalized prompt + schema hash
+    alt Cache Hit
+        RD-->>BE: Cached SQL + rows + chart metadata
+        BE-->>FE: 200 OK (cacheHit: true)
+    else Cache Miss
+        BE->>AI: Prompt + active table DDL + foreign keys
+        AI-->>BE: Candidate SQL + chart type recommendation
+        BE->>BE: AST Validation (SELECT-only, allow-list, LIMIT 500)
+        BE->>DB: Execute read-only query
+        alt Database Syntax/Column Error
+            DB-->>BE: PostgreSQL error diagnostic
+            BE->>AI: Repair prompt with original SQL + DB error
+            AI-->>BE: Repaired SQL
+            BE->>BE: Re-validate AST
+            BE->>DB: Re-execute read-only query
+        end
+        DB-->>BE: Result rows + executionTimeMs
+        BE->>RD: Cache verified response
+        BE-->>FE: 200 OK (cacheHit: false)
     end
+    FE-->>U: Render KPI strip, interactive chart, data table & SQL drawer
