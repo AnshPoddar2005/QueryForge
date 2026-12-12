@@ -10,7 +10,7 @@
 [![PostgreSQL](https://img.shields.io/badge/Database-Neon_PostgreSQL-0f172a?style=for-the-badge&logo=postgresql&logoColor=38bdf8)](https://neon.tech/)
 [![Redis](https://img.shields.io/badge/Cache-Upstash_Redis-0f172a?style=for-the-badge&logo=redis&logoColor=f43f5e)](https://upstash.com/)
 [![Render](https://img.shields.io/badge/API_Hosting-Render_Cloud-0f172a?style=for-the-badge&logo=render&logoColor=10b981)](https://render.com/)
-[![CI/CD Pipeline](https://github.com/AnshPoddar2005/QueryForge/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/AnshPoddar2005/QueryForge/actions/workflows/ci.yml)
+[![CI/CD Pipeline](https://img.shields.io/github/actions/workflow/status/AnshPoddar2005/QueryForge/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD%20PIPELINE)](https://github.com/AnshPoddar2005/QueryForge/actions/workflows/ci.yml)
 [![Author](https://img.shields.io/badge/Built_by-Ansh_Poddar-10b981?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AnshPoddar2005)
 
 **Ask business questions in plain English. Get AST-validated, read-only SQL, automatic error self-healing, sub-second Redis caching, custom CSV sandbox analytics, and interactive visualizations.**
