@@ -1,6 +1,3 @@
-$Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-
-$readme = @'
 <div align="center">
 
 # ⚡ QueryForge
@@ -11,10 +8,12 @@ $readme = @'
 [![Spring Boot](https://img.shields.io/badge/Backend-Java_17_+_Spring_Boot-0f172a?style=for-the-badge&logo=springboot&logoColor=10b981)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/Database-Neon_PostgreSQL-0f172a?style=for-the-badge&logo=postgresql&logoColor=38bdf8)](https://neon.tech/)
 [![Redis](https://img.shields.io/badge/Cache-Upstash_Redis-0f172a?style=for-the-badge&logo=redis&logoColor=f43f5e)](https://upstash.com/)
+[![Render](https://img.shields.io/badge/API_Hosting-Render_Cloud-0f172a?style=for-the-badge&logo=render&logoColor=10b981)](https://render.com/)
+[![Author](https://img.shields.io/badge/Built_by-Ansh_Poddar-10b981?style=for-the-badge&logo=github&logoColor=white)](https://github.com/AnshPoddar2005)
 
-*Ask questions in plain English. Get AST-validated, read-only SQL, automatic error self-healing, sub-second Redis caching, and interactive visualizations.*
+*Ask business questions in plain English. Get AST-validated, read-only SQL, automatic error self-healing, sub-second Redis caching, custom CSV sandbox analytics, and interactive visualizations.*
 
-[Explore Live App](https://queryforge.anshpoddar2004.workers.dev) · [Architecture](#-system-architecture) · [Security Model](#-defense-in-depth-sql-security) · [Local Setup](#-local-development-setup)
+[Explore Live App](https://queryforge.anshpoddar2004.workers.dev) · [System Architecture](#-system-architecture) · [Database Schema](#-built-in-relational-schema) · [Workspace Capabilities](#-workspace-modules--capabilities) · [Security Model](#-defense-in-depth-sql-security) · [API Reference](#-rest-api-reference) · [Local Setup](#-local-development-setup)
 
 </div>
 
@@ -22,88 +21,36 @@ $readme = @'
 
 ## 🎯 Overview & Engineering Motivation
 
-Giving an LLM direct access to a production SQL database introduces three critical engineering problems: **arbitrary query execution risks** (DDL/DML injection), **hallucinated schemas or syntax errors**, and **high inference latency/cost** on repeated analytical questions.
+Giving a Large Language Model (LLM) direct access to a relational database introduces three critical engineering challenges:
+- **Arbitrary Query Execution Risks:** Prompt injection or hallucinated DDL/DML statements (`DROP`, `DELETE`, `UPDATE`, `GRANT`) can corrupt or exfiltrate production data.
+- **Schema & Syntax Brittleness:** LLMs occasionally reference non-existent columns, produce invalid PostgreSQL casts, or omit `GROUP BY` clauses.
+- **High Latency & Token Cost:** Re-running identical analytical prompts repeatedly incurs multi-second LLM round-trips.
 
-**QueryForge** solves all three by treating LLM SQL generation as an untrusted compiler frontend backed by deterministic guardrails:
+**QueryForge** solves all three by treating LLM SQL generation as an **untrusted compiler frontend** wrapped in deterministic backend guardrails:
 
-1. **Deterministic AST Governance:** Every generated query is parsed into an Abstract Syntax Tree (AST) before touching PostgreSQL—enforcing single-statement `SELECT` semantics, strict table allow-listing, system catalog isolation, and automatic `LIMIT 500` row caps.
-2. **Self-Healing Execution Loop:** When PostgreSQL rejects a query due to a subtle column or type mismatch, QueryForge captures the exact database error and feeds it back to the LLM for automated repair before surfacing results.
-3. **Sub-Second Redis Caching:** Verified SQL and result payloads are cached in Upstash Redis, turning repeat analytical queries from multi-second LLM round-trips into millisecond cache hits.
-4. **Ephemeral CSV Bring-Your-Own-Data (BYOD):** Users can upload custom `.csv` files through a 6-stage ingestion pipeline that infers column types, provisions isolated PostgreSQL sandbox tables with a 24-hour TTL, and enables immediate natural-language querying.
+1. **Deterministic AST SQL Governance:** Every generated query is parsed into an Abstract Syntax Tree (AST) before touching PostgreSQL—enforcing single-statement `SELECT` semantics, strict table allow-listing, system catalog isolation, and automatic `LIMIT 500` row caps.
+2. **Self-Healing SQL Execution Loop:** When PostgreSQL rejects a query due to a subtle syntax or schema error, QueryForge captures the database error message and feeds it back into the LLM repair loop to regenerate valid SQL automatically before surfacing results.
+3. **Sub-Second Upstash Redis Caching:** Verified SQL queries and serialized result payloads are cached in Redis, turning repeated analytical queries into sub-second cache hits (`cacheHit: true`).
+4. **Ephemeral CSV Bring-Your-Own-Data (BYOD):** Users can upload custom `.csv` datasets through a 6-stage ingestion pipeline that infers SQL types, provisions isolated `csv_*` PostgreSQL tables with a 24-hour auto-expiry TTL, and unlocks instant natural-language querying.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    actor U as User
-    participant FE as React SPA (Cloudflare)
-    participant BE as Spring Boot API (Render)
-    participant RD as Upstash Redis
-    participant AI as LLM Engine
-    participant DB as Neon PostgreSQL
+flowchart LR
+    User([User Browser]) -->|HTTPS| CF[Cloudflare Workers<br/>React 18 + Vite + Tailwind + Recharts]
+    CF -->|REST API / JSON| API[Render Cloud<br/>Spring Boot Backend]
 
-    U->>FE: Enter natural-language question (+ optional CSV dataset)
-    FE->>BE: POST /api/v1/analytics/query
-    BE->>RD: Lookup normalized prompt + schema hash
-    alt Cache Hit
-        RD-->>BE: Cached SQL + rows + chart metadata
-        BE-->>FE: 200 OK (cacheHit: true)
-    else Cache Miss
-        BE->>AI: Prompt + active table DDL + foreign keys
-        AI-->>BE: Candidate SQL + chart type recommendation
-        BE->>BE: AST Validation (SELECT-only, allow-list, LIMIT 500)
-        BE->>DB: Execute read-only query
-        alt Database Syntax/Column Error
-            DB-->>BE: PostgreSQL error diagnostic
-            BE->>AI: Repair prompt with original SQL + DB error
-            AI-->>BE: Repaired SQL
-            BE->>BE: Re-validate AST
-            BE->>DB: Re-execute read-only query
-        end
-        DB-->>BE: Result rows + executionTimeMs
-        BE->>RD: Cache verified response
-        BE-->>FE: 200 OK (cacheHit: false)
+    subgraph Execution & Governance Pipeline
+        API --> Cache{Upstash Redis<br/>Cache Lookup}
+        Cache -->|Cache Hit| CF
+        Cache -->|Cache Miss| LLM[LLM NL2SQL Engine]
+        LLM --> AST[AST SQL Validator<br/>Single SELECT · Allow-List · LIMIT 500]
+        AST -->|Policy Violation| Audit[(Security & Audit Telemetry)]
+        AST -->|Approved Read-Only SQL| PG[(Neon PostgreSQL<br/>Read-Only Role + CSV Sandbox)]
+        PG -->|Syntax / Schema Error| Heal[Self-Healing SQL Repair]
+        Heal --> AST
+        PG -->|Verified Result Set| Store[Write to Redis Cache]
+        Store --> CF
     end
-    FE-->>U: Render KPI strip, interactive chart, data table & SQL drawer
-
-
-erDiagram
-    CUSTOMERS ||--o{ ORDERS : places
-    ORDERS ||--|{ ORDER_ITEMS : contains
-    PRODUCTS ||--o{ ORDER_ITEMS : included_in
-
-    CUSTOMERS {
-        int customer_id PK
-        varchar name
-        varchar email
-        varchar segment
-        varchar country
-        timestamp created_at
-    }
-
-    PRODUCTS {
-        int product_id PK
-        varchar name
-        varchar category
-        numeric unit_price
-        int stock_quantity
-    }
-
-    ORDERS {
-        int order_id PK
-        int customer_id FK
-        varchar status
-        numeric total_amount
-        timestamp order_date
-    }
-
-    ORDER_ITEMS {
-        int order_item_id PK
-        int order_id FK
-        int product_id FK
-        int quantity
-        numeric unit_price
-    }
