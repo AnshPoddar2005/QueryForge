@@ -165,6 +165,19 @@ export default function AppShell() {
     }
   }, [state.status, state.error, logValidation, addToHistory]);
 
+  /** Jump to the Query Analyzer, select the dataset and run the prompt. */
+  const launch = useCallback(
+    (prompt, datasetOrName = null) => {
+      let target = null;
+      if (datasetOrName && typeof datasetOrName === 'object') target = datasetOrName;
+      else if (typeof datasetOrName === 'string') target = datasetItems.find((d) => d.tableName === datasetOrName) ?? null;
+      navigate('/query');
+      runPrompt(prompt, target);
+    },
+    [datasetItems, navigate, runPrompt],
+  );
+
+
   const reopenResult = useCallback(
     (entry) => {
       if (!entry?.resultSnapshot) {
@@ -184,18 +197,6 @@ export default function AppShell() {
       navigate('/query');
     },
     [datasetItems, upsert, activate, restore, navigate, launch],
-  );
-
-  /** Jump to the Query Analyzer, select the dataset and run the prompt. */
-  const launch = useCallback(
-    (prompt, datasetOrName = null) => {
-      let target = null;
-      if (datasetOrName && typeof datasetOrName === 'object') target = datasetOrName;
-      else if (typeof datasetOrName === 'string') target = datasetItems.find((d) => d.tableName === datasetOrName) ?? null;
-      navigate('/query');
-      runPrompt(prompt, target);
-    },
-    [datasetItems, navigate, runPrompt],
   );
 
   const prefillQuery = useCallback(

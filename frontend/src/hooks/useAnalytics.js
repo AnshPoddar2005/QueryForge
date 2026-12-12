@@ -32,5 +32,7 @@ export function useAnalytics() {
   }, []);
   }, []);
 
-  return { state, run, dismiss, restore };
+    const restore = useCallback((data) => { if (data) setState({ status: 'success', data, error: null }); }, []);
+
+  return {  state, run, dismiss, restore , restore };
 }
