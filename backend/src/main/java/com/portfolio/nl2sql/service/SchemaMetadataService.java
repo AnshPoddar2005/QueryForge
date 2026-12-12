@@ -1,9 +1,11 @@
 package com.portfolio.nl2sql.service;
 
+import com.portfolio.nl2sql.dataset.DynamicDatasetRegistry;
 import com.portfolio.nl2sql.dto.SchemaInfo;
 import com.portfolio.nl2sql.security.SqlGuardrailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -25,13 +27,18 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Inspects the database once at startup (lazily retried if the DB was not ready) and caches:
- *  - CREATE TABLE DDL with PK/FK/allowed-value constraints for the LLM prompt
- *  - a structured SchemaInfo for the schema explorer drawer
+- Inspects the database once at startup (lazily retried if the DB was not ready) and caches:
+-  - CREATE TABLE DDL with PK/FK/allowed-value constraints for the LLM prompt
+-  - a structured SchemaInfo for the schema explorer drawer
  *
- * Columns come from information_schema (visible to a SELECT-only role). Constraints come from
- * pg_catalog.pg_constraint, because information_schema hides constraints from SELECT-only roles.
- * This service is trusted code; the guardrail restrictions apply to AI-generated SQL only.
+- Columns come from information_schema (visible to a SELECT-only role). Constraints come from
+- pg_catalog.pg_constraint, because information_schema hides constraints from SELECT-only roles.
+- This service is trusted code; the guardrail restrictions apply to AI-generated SQL only.
+ *
+- Uploaded CSV datasets (csv_* tables) are NOT part of the cached snapshot: they come and go, so
+- getSchemaInfo() appends the currently registered ones on every call (their column list is kept
+- in DynamicDatasetRegistry). The LLM prompt DDL stays limited to the business tables; a query
+- scoped to an uploaded dataset receives that dataset's DDL from AnalyticsController.
  */
 @Service
 public class SchemaMetadataService {
@@ -71,10 +78,20 @@ public class SchemaMetadataService {
     }
 
     private final JdbcTemplate jdbc;
+    private final DynamicDatasetRegistry datasetRegistry;
     private volatile Snapshot snapshot;
 
-    public SchemaMetadataService(@Qualifier("analyticsJdbcTemplate") JdbcTemplate jdbc) {
+    @Autowired
+    public SchemaMetadataService(@Qualifier("analyticsJdbcTemplate") JdbcTemplate jdbc,
+                                 DynamicDatasetRegistry datasetRegistry) {
         this.jdbc = jdbc;
+        this.datasetRegistry = datasetRegistry;
+    }
+
+    /** Business tables only (no uploaded datasets). */
+    public SchemaMetadataService(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+        this.datasetRegistry = null;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -91,8 +108,31 @@ public class SchemaMetadataService {
         return current().ddl();
     }
 
+    /** Business tables plus every currently registered uploaded csv_* table. */
     public SchemaInfo getSchemaInfo() {
-        return current().info();
+        SchemaInfo base = current().info();
+        if (datasetRegistry == null) {
+            return base;
+        }
+        List<DynamicDatasetRegistry.DatasetMeta> uploaded;
+        try {
+            uploaded = datasetRegistry.list();
+        } catch (RuntimeException e) {
+            log.warn("Uploaded datasets could not be listed: {}", e.getMessage());
+            return base;
+        }
+        if (uploaded.isEmpty()) {
+            return base;
+        }
+        List<SchemaInfo.Table> tables = new ArrayList<>(base.tables());
+        for (DynamicDatasetRegistry.DatasetMeta meta : uploaded) {
+            List<SchemaInfo.Column> columns = new ArrayList<>();
+            for (DynamicDatasetRegistry.DatasetColumn c : meta.columns()) {
+                columns.add(new SchemaInfo.Column(c.name(), c.type(), true, false, null));
+            }
+            tables.add(new SchemaInfo.Table(meta.tableName(), columns));
+        }
+        return new SchemaInfo(tables);
     }
 
     public synchronized void refresh() {

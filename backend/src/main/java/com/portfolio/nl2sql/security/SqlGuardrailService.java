@@ -1,5 +1,6 @@
 package com.portfolio.nl2sql.security;
 
+import com.portfolio.nl2sql.dataset.DynamicDatasetRegistry;
 import com.portfolio.nl2sql.exception.UnsafeSqlException;
 import com.portfolio.nl2sql.exception.UnsafeSqlException.Violation;
 import net.sf.jsqlparser.JSQLParserException;
@@ -19,22 +20,26 @@ import org.springframework.stereotype.Service;
 import java.math.BigInteger;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
- * Security guardrail for AI-generated SQL.
+- Security guardrail for AI-generated SQL.
  *
- * Pipeline: size/hygiene checks -> stacked-statement check -> JSqlParser AST parse ->
- * "must be a SELECT" -> token scan of the canonical (AST re-serialised) SQL ->
- * table allow-list via the AST -> LIMIT enforcement.
+- Pipeline: size/hygiene checks -> stacked-statement check -> JSqlParser AST parse ->
+- "must be a SELECT" -> token scan of the canonical (AST re-serialised) SQL ->
+- table allow-list via the AST -> LIMIT enforcement.
  *
- * The string that gets executed is ALWAYS the re-serialised AST, never the raw LLM output,
- * so comments and anything the parser dropped can never reach the database.
+- The string that gets executed is ALWAYS the re-serialised AST, never the raw LLM output,
+- so comments and anything the parser dropped can never reach the database.
  *
- * This is one layer of defence in depth: the analytics_reader role is also read-only,
- * has SELECT on the 4 business tables only, and a 5 s statement timeout.
+- The table allow-list is the 4 fixed business tables PLUS any csv_* table that is currently
+- registered in DynamicDatasetRegistry (uploaded CSV datasets, 24 h lifetime).
+ *
+- This is one layer of defence in depth: the analytics_reader role is also read-only,
+- has SELECT on the business tables and uploaded csv_* tables only, and a 5 s statement timeout.
  */
 @Service
 public class SqlGuardrailService {
@@ -65,24 +70,36 @@ public class SqlGuardrailService {
 
     private final Set<String> allowedTables;
     private final boolean allowSetOperations;
+    private final Predicate<String> dynamicTableCheck;
 
-    /** Production default: 4 business tables, UNION/INTERSECT/EXCEPT blocked. */
+    /** Production: 4 business tables + registered csv_* tables, UNION/INTERSECT/EXCEPT blocked. */
     @Autowired
+    public SqlGuardrailService(DynamicDatasetRegistry datasetRegistry) {
+        this(DEFAULT_ALLOWED_TABLES, false, datasetRegistry::isActive);
+    }
+
+    /** Fixed allow-list only (no uploaded datasets). */
     public SqlGuardrailService() {
         this(DEFAULT_ALLOWED_TABLES, false);
     }
 
     public SqlGuardrailService(Set<String> allowedTables, boolean allowSetOperations) {
+        this(allowedTables, allowSetOperations, table -> false);
+    }
+
+    public SqlGuardrailService(Set<String> allowedTables, boolean allowSetOperations,
+                               Predicate<String> dynamicTableCheck) {
         this.allowedTables = allowedTables.stream()
                 .map(t -> t.toLowerCase(Locale.ROOT))
                 .collect(Collectors.toUnmodifiableSet());
         this.allowSetOperations = allowSetOperations;
+        this.dynamicTableCheck = dynamicTableCheck;
     }
 
     /**
-     * Validates the SQL and returns the safe, row-capped SQL that should be executed.
+- Validates the SQL and returns the safe, row-capped SQL that should be executed.
      *
-     * @throws UnsafeSqlException if the SQL must not be executed
+- @throws UnsafeSqlException if the SQL must not be executed
      */
     public String validateAndRewrite(String sql) {
         try {
@@ -183,7 +200,8 @@ public class SqlGuardrailService {
             String[] parts = name.split("\\.");
             String table = parts[parts.length - 1];
             boolean schemaOk = parts.length == 1 || (parts.length == 2 && parts[0].equals("public"));
-            if (!schemaOk || !allowedTables.contains(table)) {
+            boolean tableOk = allowedTables.contains(table) || dynamicTableCheck.test(table);
+            if (!schemaOk || !tableOk) {
                 throw blocked(Violation.UNAUTHORIZED_TABLE,
                         "Table '" + sanitizeForMessage(name) + "' is not on the allow-list.");
             }
@@ -231,10 +249,10 @@ public class SqlGuardrailService {
     // ------------------------------------------------------------------ lexical helpers
 
     /**
-     * Blanks string literals ('...' -> ''), unquotes "identifiers" (keeping their text so
-     * they are still scanned) and removes comments. Rejects escape strings (E'...') and
-     * dollar quoting ($$...$$), whose quoting rules differ from standard SQL and could
-     * be used to smuggle tokens past a scanner.
+- Blanks string literals ('...' -> ''), unquotes "identifiers" (keeping their text so
+- they are still scanned) and removes comments. Rejects escape strings (E'...') and
+- dollar quoting ($$...$$), whose quoting rules differ from standard SQL and could
+- be used to smuggle tokens past a scanner.
      */
     static String mask(String sql) {
         StringBuilder out = new StringBuilder(sql.length());
