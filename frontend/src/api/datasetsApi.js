@@ -1,5 +1,4 @@
 // API client for CSV datasets and the schema endpoint.
-// If your existing code reads the backend URL from a different env variable, change API_BASE only.
 const API_BASE = String(import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 async function readJson(response) {
@@ -36,4 +35,40 @@ export async function fetchSchema() {
     throw new Error(`Schema request failed (HTTP ${response.status}).`);
   }
   return response.json();
+}
+
+/** Preview up to 10 rows from a built-in or uploaded table using the read-only query endpoint */
+export async function previewDatasetRows(tableName, isUploaded = false) {
+  const question = isUploaded
+    ? `[[dataset:${tableName}]] Show the first 10 rows`
+    : `Show the first 10 rows of the ${tableName} table`;
+
+  const response = await fetch(`${API_BASE}/api/v1/analytics/query`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+  });
+
+  const payload = await readJson(response);
+  if (!response.ok) {
+    throw new Error(payload?.detail || payload?.message || `Preview failed (HTTP ${response.status}).`);
+  }
+  return {
+    rows: Array.isArray(payload?.rows) ? payload.rows : [],
+    columns: Array.isArray(payload?.columns) ? payload.columns : null,
+    sql: payload?.sql || null,
+    ms: payload?.executionTimeMs ?? null,
+  };
+}
+
+/** Best-effort DELETE /api/v1/datasets/:tableName (falls back cleanly if backend relies on 24h TTL) */
+export async function deleteUploadedDataset(tableName) {
+  try {
+    const response = await fetch(`${API_BASE}/api/v1/datasets/${encodeURIComponent(tableName)}`, {
+      method: 'DELETE',
+    });
+    return response.ok || response.status === 404 || response.status === 405;
+  } catch {
+    return false;
+  }
 }
