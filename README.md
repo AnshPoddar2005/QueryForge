@@ -4,7 +4,7 @@
 
 ### Governed Natural-Language Business Intelligence & Self-Healing NL2SQL Platform
 
-[![Live Demo](https://img.shields.io/badge/Live_Demo-Cloudflare_Workers-10b981?style=for-the-badge&logo=cloudflare&logoColor=white)](https://queryforge.anshpoddar2004.workers.dev)
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Cloudflare_Workers-10b981?style=for-the-badge&logo=cloudflare&logoColor=white)](https://queryforge.queryforge0.workers.dev)
 [![React](https://img.shields.io/badge/Frontend-React_18_+_Vite-0f172a?style=for-the-badge&logo=react&logoColor=38bdf8)](https://react.dev/)
 [![Spring Boot](https://img.shields.io/badge/Backend-Java_21_+_Spring_Boot-0f172a?style=for-the-badge&logo=springboot&logoColor=10b981)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/Database-Neon_PostgreSQL-0f172a?style=for-the-badge&logo=postgresql&logoColor=38bdf8)](https://neon.tech/)
@@ -15,7 +15,7 @@
 
 **Ask business questions in plain English. Get AST-validated, read-only SQL, automatic error self-healing, sub-second Redis caching, custom CSV sandbox analytics, and interactive visualizations.**
 
-[Explore Live App](https://queryforge.anshpoddar2004.workers.dev) • [System Architecture](#-system-architecture) • [Database Schema](#-built-in-relational-schema) • [Workspace Modules](#-workspace-modules--capabilities) • [Security Model](#-defense-in-depth-sql-security) • [API Reference](#-rest-api-reference) • [Local Setup](#-local-development-setup)
+[Explore Live App](https://queryforge.queryforge0.workers.dev) • [System Architecture](#-system-architecture) • [Database Schema](#-built-in-relational-schema) • [Workspace Modules](#-workspace-modules--capabilities) • [Security Model](#-defense-in-depth-sql-security) • [API Reference](#-rest-api-reference) • [Local Setup](#-local-development-setup)
 
 </div>
 
